@@ -33,7 +33,7 @@
   - Primary Brand: Deep Academic Navy (`#0F172A`)
   - Accent / CTA: Emerald Green (`#10B981`)
   - Surface / Background: Crisp White (`#FFFFFF`) & Slate (`#F8FAFC`)
-- Set up `.env.local` and `.env.example` for API keys (`GEMINI_API_KEY` or `OPENAI_API_KEY`, `GOOGLE_SHEET_WEBHOOK_URL`, `NEXT_PUBLIC_SHEET_CSV_URL`, `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PIN`).
+- Set up `.env.local` and `.env.example` for API keys (`GEMINI_API_KEY` or `OPENAI_API_KEY`, `GOOGLE_SHEET_WEB_APP_URL`, `GOOGLE_SHEET_API_TOKEN`, `RESEND_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ADMIN_PIN`).
 
 ### Phase 2: Public Website & Conversion UI
 - **Navbar:** Brand logo, smooth-scroll links (`Services`, `JAMB Checklist`, `Hours & Location`), and primary CTA button (`Enquire / Book Slot`).
@@ -58,7 +58,7 @@
 
 ### Phase 4: Live Admin Dashboard (`/admin`)
 - Build PIN-authenticated owner dashboard (`/admin`).
-- Fetch live rows from Google Sheets (`NEXT_PUBLIC_SHEET_CSV_URL` or server API route to avoid CORS/caching delays).
+- Fetch live rows from the token-protected Google Apps Script web app through the authenticated server API; keep sheet contact data private.
 - Display 4 KPI Summary Cards: `Total Enquiries`, `HOT Leads`, `WARM Leads`, `CHECK Escalations`.
 - Display Service Breakdown bar visualization.
 - Build filterable, searchable `Latest Enquiries` table (`Filter by Label: All / HOT / WARM / CHECK`, search by name/message, manual Refresh button).

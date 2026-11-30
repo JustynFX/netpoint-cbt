@@ -122,22 +122,26 @@ export async function fetchEnquiriesFromSheet(): Promise<{
   enquiries: EnquiryRecord[];
   warning?: string;
 }> {
-  const csvUrl = process.env.NEXT_PUBLIC_SHEET_CSV_URL?.trim();
+  const webAppUrl = process.env.GOOGLE_SHEET_WEB_APP_URL?.trim();
+  const apiToken = process.env.GOOGLE_SHEET_API_TOKEN?.trim();
 
-  if (!csvUrl) {
+  if (!webAppUrl || !apiToken) {
     console.info(
-      "[NetPoint][Admin] NEXT_PUBLIC_SHEET_CSV_URL not set — returning local preview data."
+      "[NetPoint][Admin] Google Sheets web app URL or API token not set — returning local preview data."
     );
     return {
       mode: "demo",
       enquiries: DEMO_ENQUIRIES,
       warning:
-        "NEXT_PUBLIC_SHEET_CSV_URL is not configured in .env.local yet. Showing preview rows.",
+        "Google Sheets connection is not configured yet. Showing preview rows.",
     };
   }
 
   try {
-    const response = await fetch(csvUrl, {
+    const endpoint = new URL(webAppUrl);
+    endpoint.searchParams.set("token", apiToken);
+    endpoint.searchParams.set("action", "csv");
+    const response = await fetch(endpoint, {
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
@@ -195,7 +199,7 @@ export async function fetchEnquiriesFromSheet(): Promise<{
       mode: "demo",
       enquiries: DEMO_ENQUIRIES,
       warning:
-        "Could not fetch live Google Sheet CSV right now. Showing fallback preview rows.",
+        "Could not fetch the live Google Sheet right now. Showing preview rows.",
     };
   }
 }

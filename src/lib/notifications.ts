@@ -96,16 +96,19 @@ function buildCustomerEmail(input: EnquiryInput, label: TriageLabel) {
 export async function appendToGoogleSheet(
   row: SheetRowPayload
 ): Promise<"sent" | "skipped" | "failed"> {
-  const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL?.trim();
-  if (!webhookUrl) {
+  const webAppUrl = process.env.GOOGLE_SHEET_WEB_APP_URL?.trim();
+  const apiToken = process.env.GOOGLE_SHEET_API_TOKEN?.trim();
+  if (!webAppUrl || !apiToken) {
     console.info(
-      "[NetPoint][Sheets] GOOGLE_SHEET_WEBHOOK_URL not set — skipping Google Sheet append."
+      "[NetPoint][Sheets] Google Sheets web app URL or API token not set — skipping Google Sheet append."
     );
     return "skipped";
   }
 
   try {
-    const response = await fetch(webhookUrl, {
+    const endpoint = new URL(webAppUrl);
+    endpoint.searchParams.set("token", apiToken);
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(row),
@@ -115,6 +118,10 @@ export async function appendToGoogleSheet(
 
     if (!response.ok) {
       throw new Error(`Google Sheet webhook HTTP ${response.status}`);
+    }
+    const result = (await response.json()) as { ok?: boolean; error?: string };
+    if (!result.ok) {
+      throw new Error(result.error || "Google Sheet webhook rejected the enquiry.");
     }
     return "sent";
   } catch (error) {
