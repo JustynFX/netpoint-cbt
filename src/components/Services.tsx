@@ -123,7 +123,7 @@ export function Services({ onSelectService }: ServicesProps) {
                   ))}
                 </ul>
 
-                <div className="mt-6 pt-2">
+                <div className="mt-auto pt-6">
                   <button
                     type="button"
                     onClick={() => onSelectService(service.title)}

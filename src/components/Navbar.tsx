@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { GraduationCap, Menu, X, CalendarCheck } from "lucide-react";
+import { GraduationCap, Menu, X, CalendarCheck, Moon, Sun } from "lucide-react";
 
 interface NavbarProps {
   onOpenEnquiry: () => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
 }
 
 const navLinks = [
@@ -13,7 +15,7 @@ const navLinks = [
   { label: "Hours & Location", href: "#location" },
 ];
 
-export function Navbar({ onOpenEnquiry }: NavbarProps) {
+export function Navbar({ onOpenEnquiry, theme, onToggleTheme }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -52,6 +54,21 @@ export function Navbar({ onOpenEnquiry }: NavbarProps) {
 
         {/* Desktop CTA & Mobile Menu Toggle */}
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+            aria-pressed={theme === "dark"}
+            title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+          >
+            {theme === "light" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={onOpenEnquiry}
