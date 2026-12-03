@@ -16,5 +16,5 @@ When changing the Apps Script later, use **Deploy → Manage deployments → Edi
 ## Connection behavior
 
 - Enquiry submissions are appended to the first sheet tab with a timestamp, contact details, service, message and triage label.
-- `/admin` loads rows through the authenticated server API. If the connection is unavailable, the dashboard labels the data as preview data.
+- `/admin` loads rows through the authenticated server API. It never substitutes sample enquiries for real records. If a refresh fails, it keeps the last successfully loaded sheet rows visible with a connection warning; if there are no previously loaded rows, the dashboard stays empty until a live read succeeds.
 - Keep the token private. Anyone who can access the token can read and write enquiry rows.

@@ -54,7 +54,7 @@ h6 {
 }
 
 @keyframes hero-arrive {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 1; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -63,7 +63,6 @@ h6 {
   animation: hero-arrive 900ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
   text-shadow: 0 1px 0 #f7f5f0, 0 2px 14px rgba(247, 245, 240, 0.72);
 }
-.gallery-card { will-change: transform; }
 .gallery-card-expanded {
   position: relative !important;
   inset: auto !important;
@@ -74,7 +73,7 @@ h6 {
   aspect-ratio: auto !important;
   overflow: hidden !important;
   border-radius: 1rem !important;
-  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.42) !important;
+  box-shadow: 0 18px 56px rgba(0, 0, 0, 0.32) !important;
   cursor: default !important;
 }
 .gallery-showcase { isolation: isolate; }
@@ -134,6 +133,10 @@ h6 {
   .scroll-reveal { opacity: 1 !important; translate: none !important; transition: none !important; }
   .magnetic-button { translate: none !important; }
   .magnetic-button::before { transition: none !important; }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .gallery-card { will-change: transform; }
 }
 
 [data-theme="dark"] {
@@ -894,8 +897,6 @@ body.gallery-lightbox-open { overflow: hidden; }
   content: "";
   pointer-events: none;
 }
-.app-theme-root .service-visual img,
-.app-theme-root .service-visual svg { filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--heading-color) 14%, transparent)); }
 .app-theme-root .service-placeholder-grid {
   background-image: linear-gradient(color-mix(in srgb, var(--heading-color) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--heading-color) 10%, transparent) 1px, transparent 1px);
 }
@@ -914,7 +915,7 @@ body.gallery-lightbox-open { overflow: hidden; }
 .gallery-showcase[data-theme="light"] h3 { color: #111111 !important; }
 .gallery-showcase[data-theme="dark"] h3 { color: #F5F3EE !important; }
 .gallery-showcase-backdrop { background: var(--showcase-backdrop) !important; }
-.gallery-showcase-frame { box-shadow: 0 32px 100px rgba(0, 0, 0, .38); }
+.gallery-showcase-frame { box-shadow: 0 18px 56px rgba(0, 0, 0, .3); }
 .gallery-showcase h3 { color: var(--heading-color) !important; text-shadow: 0 1px 12px color-mix(in srgb, var(--showcase-backdrop) 85%, transparent); }
 .gallery-showcase-caption { color: var(--heading-color) !important; }
 .gallery-showcase-caption p { color: var(--body-color) !important; }

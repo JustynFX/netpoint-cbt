@@ -74,51 +74,8 @@ function normalizeLabel(raw: string | undefined): TriageLabel {
   return "WARM";
 }
 
-export const DEMO_ENQUIRIES: EnquiryRecord[] = [
-  {
-    id: "demo-1",
-    timestamp: "26 Nov 2026, 04:15 PM",
-    name: "Chinedu Okafor",
-    email: "chinedu.okafor@example.com",
-    phone: "0803 456 7890",
-    service: "JAMB, Post-UTME & Exam Registration",
-    message: "Coming tomorrow at 8:30 AM to complete my UTME registration. NIN and profile code ready.",
-    label: "HOT",
-  },
-  {
-    id: "demo-2",
-    timestamp: "26 Nov 2026, 02:40 PM",
-    name: "Tega Akpovire",
-    email: "tega.akpovire@example.com",
-    phone: "0809 111 2233",
-    service: "Profile Code / Biometric / Portal Issue",
-    message: "Sent NIN to 55019 twice since yesterday and no profile code SMS has arrived yet.",
-    label: "CHECK",
-  },
-  {
-    id: "demo-3",
-    timestamp: "26 Nov 2026, 12:10 PM",
-    name: "Eseosa Iguodala",
-    email: "eseosa.i@example.com",
-    phone: "0812 888 0912",
-    service: "High-Speed Printing, Photocopy & Binding",
-    message: "How much is spiral binding and colour printing for a 65-page UNIBEN final-year project?",
-    label: "WARM",
-  },
-  {
-    id: "demo-4",
-    timestamp: "26 Nov 2026, 10:05 AM",
-    name: "Osasere Omoregie",
-    email: "osasere@example.com",
-    phone: "0706 321 4455",
-    service: "Document Typing & Online Applications",
-    message: "Need to book a slot this afternoon to type my SIWES logbook summary and generate Remita RRR.",
-    label: "HOT",
-  },
-];
-
 export async function fetchEnquiriesFromSheet(): Promise<{
-  mode: "live" | "demo";
+  mode: "live" | "unavailable";
   enquiries: EnquiryRecord[];
   warning?: string;
 }> {
@@ -127,13 +84,12 @@ export async function fetchEnquiriesFromSheet(): Promise<{
 
   if (!webAppUrl || !apiToken) {
     console.info(
-      "[NetPoint][Admin] Google Sheets web app URL or API token not set — returning local preview data."
+      "[NetPoint][Admin] Google Sheets web app URL or API token is not set."
     );
     return {
-      mode: "demo",
-      enquiries: DEMO_ENQUIRIES,
-      warning:
-        "Google Sheets connection is not configured yet. Showing preview rows.",
+      mode: "unavailable",
+      enquiries: [],
+      warning: "Google Sheets connection is not configured. No enquiry records were loaded.",
     };
   }
 
@@ -266,9 +222,9 @@ export async function fetchEnquiriesFromSheet(): Promise<{
     }
 
     return {
-      mode: "demo",
-      enquiries: DEMO_ENQUIRIES,
-      warning: `Could not fetch the live Google Sheet. ${reason} Showing preview rows.`,
+      mode: "unavailable",
+      enquiries: [],
+      warning: `Could not fetch the live Google Sheet. ${reason} No placeholder records are shown.`,
     };
   }
 }

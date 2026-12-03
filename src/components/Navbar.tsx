@@ -36,7 +36,7 @@ export function Navbar({ onOpenEnquiry, theme, onToggleTheme }: NavbarProps) {
           href="#top"
           className="flex items-center gap-2.5 justify-self-start rounded-lg text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
         >
-          <Image src="/netpoint-logo.png" alt="NetPoint CBT" width={1536} height={1024} priority className="h-[4.25rem] w-[6.375rem] object-contain" />
+          <Image src="/netpoint-logo.webp" alt="NetPoint CBT" width={768} height={768} className="h-[4.25rem] w-[6.375rem] object-contain" />
           <span className="leading-tight">
             <span className="block text-[9px] font-medium tracking-wide text-slate-500 sm:text-[10px]">
               CYBER CAFÉ · UGBOWO

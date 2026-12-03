@@ -75,7 +75,7 @@ export function Footer({ onOpenEnquiry }: FooterProps) {
         <div className="grid gap-10 border-b border-white/15 py-10 sm:grid-cols-2 sm:py-12 lg:grid-cols-4 lg:gap-12">
           <div className="sm:col-span-2">
             <div className="flex items-center gap-2.5">
-              <Image src="/netpoint-logo.png" alt="NetPoint CBT" width={1536} height={1024} className="h-16 w-24 object-contain" />
+              <Image src="/netpoint-logo.webp" alt="NetPoint CBT" width={768} height={768} className="h-16 w-24 object-contain" />
               <span className="text-sm font-semibold tracking-tight">Cyber Café · Ugbowo</span>
             </div>
             <p className="mt-4 max-w-md text-sm leading-6 text-white/55">

@@ -14,15 +14,14 @@ export function BotpressWebchat() {
       <Script
         id="netpoint-botpress-v37-inject"
         src="https://cdn.botpress.cloud/webchat/v3.7/inject.js"
-        strategy="afterInteractive"
+        strategy="lazyOnload"
         onReady={() => setInjectReady(true)}
       />
       {injectReady && (
         <Script
           id="netpoint-botpress-v37-config"
           src={botpressConfigScript}
-          strategy="afterInteractive"
-          defer
+          strategy="lazyOnload"
         />
       )}
     </>

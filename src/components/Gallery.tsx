@@ -19,7 +19,7 @@ interface GalleryImage {
 export const GALLERY_IMAGES: GalleryImage[] = [
   {
     title: "Workstations",
-    src: "/images/hero-cbt.png",
+    src: "/images/hero-cbt.webp",
     alt: "AI-generated concept preview of people using computers in a cyber café",
     position: "left-[3%] top-[6%] w-[28%] aspect-[4/5] rotate-[-5deg] sm:left-[5%] sm:top-[6%] sm:w-[20%]",
     parallax: 1.3,
@@ -27,7 +27,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   },
   {
     title: "Express printing",
-    src: "/images/service-print.png",
+    src: "/images/service-print.webp",
     alt: "AI-generated concept preview of document printing and binding services",
     position: "right-[3%] top-[5%] w-[27%] aspect-square rotate-[4deg] sm:right-[8%] sm:top-[6%] sm:w-[19%]",
     parallax: -1.5,
@@ -35,7 +35,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   },
   {
     title: "Typing & portal support",
-    src: "/images/service-typing.png",
+    src: "/images/service-typing.webp",
     alt: "AI-generated concept preview of typing and online portal assistance",
     position: "left-[2%] top-[43%] w-[27%] aspect-[5/4] rotate-[3deg] sm:left-[15%] sm:top-[42%] sm:w-[18%]",
     parallax: 0.8,
@@ -43,7 +43,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   },
   {
     title: "Registration support",
-    src: "/images/service-jamb.png",
+    src: "/images/service-jamb.webp",
     alt: "AI-generated concept preview of exam registration support",
     position: "right-[2%] top-[42%] w-[28%] aspect-[4/5] rotate-[-4deg] sm:right-[15%] sm:top-[38%] sm:w-[17%]",
     parallax: -1.1,
@@ -51,7 +51,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   },
   {
     title: "Profile code & portal support",
-    src: "/images/service-portal-assistance.png",
+    src: "/images/service-portal-assistance.webp",
     alt: "AI-generated concept preview of a staff member guiding a customer through an online portal",
     position: "left-[39%] top-[65%] w-[24%] aspect-[4/3] rotate-[-2deg] sm:left-[40%] sm:top-[67%] sm:w-[18%]",
     parallax: 1.8,
@@ -87,6 +87,7 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
   const selectedIndexRef = useRef<number | null>(null);
   const closingRef = useRef(false);
   const openAnimationsRef = useRef<gsap.core.Animation[]>([]);
+  const closingContextRef = useRef<gsap.Context | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -96,31 +97,36 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
   useEffect(() => {
     gsap.registerPlugin(Flip, ScrollTrigger);
     const media = gsap.matchMedia();
-    media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-      const section = galleryRef.current;
-      if (!section) return;
-      section.querySelectorAll<HTMLElement>("[data-gallery-parallax]").forEach((card) => {
-        const speed = Number(card.dataset.galleryParallax ?? 1);
-        gsap.fromTo(
-          card,
-          { yPercent: -20 * speed, autoAlpha: 0 },
-          {
-            yPercent: 20 * speed,
-            autoAlpha: 1,
-            ease: "none",
-            scrollTrigger: {
-              id: `gallery-card-${card.dataset.galleryIndex}`,
-              trigger: section,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 1,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
+    const section = galleryRef.current;
+    if (!section) return;
+    const context = gsap.context(() => {
+      media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+        section.querySelectorAll<HTMLElement>("[data-gallery-parallax]").forEach((card) => {
+          const speed = Number(card.dataset.galleryParallax ?? 1);
+          gsap.fromTo(
+            card,
+            { yPercent: -20 * speed, autoAlpha: 0 },
+            {
+              yPercent: 20 * speed,
+              autoAlpha: 1,
+              ease: "none",
+              scrollTrigger: {
+                id: `gallery-card-${card.dataset.galleryIndex}`,
+                trigger: section,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1,
+                invalidateOnRefresh: true,
+              },
+            }
+          );
+        });
       });
-    });
-    return () => media.revert();
+    }, section);
+    return () => {
+      media.revert();
+      context.revert();
+    };
   }, []);
 
   const closeShowcase = useCallback(() => {
@@ -145,6 +151,7 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
     ).filter((item) => item !== card);
     const statement = statementRef.current;
 
+    let closingContext: gsap.Context | null = null;
     const finishClose = () => {
       const triggerId = `gallery-card-${selectedIndexRef.current}`;
       ScrollTrigger.getById(triggerId)?.enable();
@@ -158,20 +165,25 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
       closingRef.current = false;
       setSelectedIndex(null);
       ScrollTrigger.update();
+      closingContext?.kill(false);
+      closingContextRef.current = null;
     };
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    Flip.from(expandedState, {
-      duration: reduceMotion ? 0.01 : 0.9,
-      ease: "power3.inOut",
-      absolute: true,
-      scale: true,
-      onComplete: finishClose,
-    });
-    if (backdropRef.current) gsap.to(backdropRef.current, { autoAlpha: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut" });
-    if (captionRef.current) gsap.to([captionRef.current, closeRef.current], { autoAlpha: 0, duration: reduceMotion ? 0.01 : 0.25, ease: "power2.out" });
-    if (otherCards.length) gsap.to(otherCards, { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut", overwrite: "auto" });
-    if (statement) gsap.to(statement, { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut", overwrite: "auto" });
+    closingContext = gsap.context(() => {
+      Flip.from(expandedState, {
+        duration: reduceMotion ? 0.01 : 0.9,
+        ease: "power3.inOut",
+        absolute: true,
+        scale: true,
+        onComplete: finishClose,
+      });
+      if (backdropRef.current) gsap.to(backdropRef.current, { autoAlpha: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut" });
+      if (captionRef.current) gsap.to([captionRef.current, closeRef.current], { autoAlpha: 0, duration: reduceMotion ? 0.01 : 0.25, ease: "power2.out" });
+      if (otherCards.length) gsap.to(otherCards, { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut", overwrite: "auto" });
+      if (statement) gsap.to(statement, { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut", overwrite: "auto" });
+    }, galleryRef.current ?? undefined);
+    closingContextRef.current = closingContext;
   }, []);
 
   const openImage = (index: number, card: HTMLButtonElement) => {
@@ -235,25 +247,47 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fadeDuration = reduceMotion ? 0.01 : 0.8;
-    if (backdrop) openAnimationsRef.current.push(gsap.to(backdrop, { autoAlpha: 1, duration: fadeDuration, ease: "power2.inOut" }));
-    if (statement) openAnimationsRef.current.push(gsap.to(statement, { autoAlpha: 0, scale: 0.9, ...statementDrift, duration: fadeDuration, ease: "power2.inOut", overwrite: "auto" }));
-    otherCards.forEach((item, cardIndex) => {
-      openAnimationsRef.current.push(
-        gsap.to(item, { autoAlpha: 0, scale: 0.9, ...drift[cardIndex], duration: fadeDuration, ease: "power2.inOut", overwrite: "auto" })
-      );
-    });
-    const flip = Flip.from(startState, {
-      duration: reduceMotion ? 0.01 : 1.1,
-      ease: "power3.inOut",
-      absolute: true,
-      scale: true,
-      onComplete: () => {
-        gsap.to(controls, { autoAlpha: 1, duration: reduceMotion ? 0.01 : 0.4, ease: "power2.out" });
-        closeRef.current?.focus();
-      },
-    });
-    openAnimationsRef.current.push(flip);
+    const animationContext = gsap.context(() => {
+      if (backdrop) openAnimationsRef.current.push(gsap.to(backdrop, { autoAlpha: 1, duration: fadeDuration, ease: "power2.inOut" }));
+      if (statement) openAnimationsRef.current.push(gsap.to(statement, { autoAlpha: 0, scale: 0.9, ...statementDrift, duration: fadeDuration, ease: "power2.inOut", overwrite: "auto" }));
+      otherCards.forEach((item, cardIndex) => {
+        openAnimationsRef.current.push(
+          gsap.to(item, { autoAlpha: 0, scale: 0.9, ...drift[cardIndex], duration: fadeDuration, ease: "power2.inOut", overwrite: "auto" })
+        );
+      });
+      const flip = Flip.from(startState, {
+        duration: reduceMotion ? 0.01 : 1.1,
+        ease: "power3.inOut",
+        absolute: true,
+        scale: true,
+        onComplete: () => {
+          animationContext.add(() => gsap.to(controls, { autoAlpha: 1, duration: reduceMotion ? 0.01 : 0.4, ease: "power2.out" }));
+          closeRef.current?.focus();
+        },
+      });
+      openAnimationsRef.current.push(flip);
+    }, galleryRef.current ?? undefined);
+    return () => animationContext.kill(false);
   }, [selectedIndex, portalRoot]);
+
+  useEffect(() => () => {
+    openAnimationsRef.current.forEach((animation) => animation.kill());
+    openAnimationsRef.current = [];
+    closingContextRef.current?.kill(false);
+    const card = clickedCardRef.current;
+    const origin = cardOriginRef.current;
+    if (card && origin) {
+      card.className = origin.className;
+      if (origin.styleAttribute === null) card.removeAttribute("style");
+      else card.setAttribute("style", origin.styleAttribute);
+      const nextSibling = origin.nextSibling?.parentNode === origin.parent ? origin.nextSibling : null;
+      origin.parent.insertBefore(card, nextSibling);
+    }
+    if (selectedIndexRef.current !== null) {
+      document.body.classList.remove("gallery-lightbox-open");
+      setLenisPaused(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (selectedIndex === null) return;
@@ -285,7 +319,7 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
             data-gallery-parallax={item.parallax}
             data-gallery-index={index}
             data-gallery-card
-            className={`gallery-card group absolute z-10 cursor-pointer overflow-visible rounded-2xl text-left shadow-[0_24px_70px_rgba(36,31,23,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-4 ${item.position}`}
+            className={`gallery-card group absolute z-10 cursor-pointer overflow-visible rounded-2xl text-left shadow-[0_8px_24px_rgba(36,31,23,0.12)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-4 ${item.position}`}
             onClick={(event) => openImage(index, event.currentTarget)}
             onPointerEnter={(event) => {
               if (event.pointerType !== "mouse") return;
@@ -299,7 +333,7 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
             aria-label={`Open image: ${item.title}`}
           >
             <span className="gallery-card-inner relative block h-full w-full overflow-hidden rounded-2xl bg-[#E5E0D8]">
-              <Image src={item.src} alt={item.alt ?? item.title} fill sizes="(max-width: 640px) 34vw, 22vw" className="gallery-card-image object-cover" style={{ objectPosition: item.crop ?? "center" }} />
+              <Image src={item.src} alt={item.alt ?? item.title} fill loading="lazy" decoding="async" sizes="(max-width: 640px) 34vw, 22vw" className="gallery-card-image object-cover" style={{ objectPosition: item.crop ?? "center" }} />
             </span>
           </button>
         ))}
@@ -320,7 +354,7 @@ export function Gallery({ theme }: { theme: "light" | "dark" }) {
         <div role="dialog" aria-modal="true" aria-labelledby="gallery-title" data-theme={theme} data-lenis-prevent className="gallery-showcase fixed inset-0 z-[100] flex items-center justify-center">
           <button ref={backdropRef} type="button" tabIndex={-1} aria-label="Close image showcase" className="gallery-showcase-backdrop absolute inset-0 opacity-0" onClick={closeShowcase} />
           <div ref={frameRef} className="gallery-showcase-frame relative z-50 h-[75vh] w-[90vw] max-w-5xl rounded-2xl">
-            <button ref={closeRef} type="button" onClick={closeShowcase} className="gallery-showcase-close absolute right-4 top-4 z-[60] rounded-full border border-white/20 bg-black/45 px-4 py-2 text-sm font-medium text-white opacity-0 backdrop-blur-md transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Close image showcase">
+            <button ref={closeRef} type="button" onClick={closeShowcase} className="gallery-showcase-close absolute right-4 top-4 z-[60] rounded-full border border-white/20 bg-black/70 px-4 py-2 text-sm font-medium text-white opacity-0 transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Close image showcase">
               Close ×
             </button>
             <div ref={captionRef} className="gallery-showcase-caption pointer-events-none absolute bottom-5 left-5 z-[60] text-white opacity-0">

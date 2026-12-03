@@ -7,12 +7,14 @@ export function Hero() {
       className="hero-scene relative isolate flex min-h-[100svh] w-screen min-w-0 items-center justify-center overflow-hidden bg-[#F7F5F0] px-4 pb-16 pt-8 text-[#111111] sm:px-6 lg:px-8"
     >
       <Image
-        src="/images/hero-cbt.png"
+        src="/images/hero-cbt.webp"
         alt=""
         fill
         priority
+        fetchPriority="high"
+        loading="eager"
         sizes="100vw"
-        className="pointer-events-none absolute inset-0 -z-20 scale-100 object-cover object-center opacity-95 blur-[0.5px]"
+        className="pointer-events-none absolute inset-0 -z-20 scale-100 object-cover object-center opacity-95"
       />
       <div
         data-hero-overlay="sides"
@@ -36,7 +38,7 @@ export function Hero() {
       />
 
 
-      <h1 className="hero-headline relative z-20 -mt-4 w-full max-w-[90rem] text-center font-display text-[clamp(3rem,8.6vw,8.25rem)] leading-[0.79] tracking-[-0.055em] text-[#111111] sm:-mt-10">
+      <h1 className="hero-headline relative z-20 -mt-4 w-full max-w-[90rem] text-center font-display text-[clamp(2.15rem,10.2vw,8.25rem)] leading-[0.82] tracking-[-0.055em] text-[#111111] sm:-mt-10 sm:text-[clamp(3rem,8.6vw,8.25rem)] sm:leading-[0.79]">
         <span className="block">REGISTER SMART.</span>
         <span className="mt-3 block italic sm:mt-5">BEAT THE RUSH.</span>
       </h1>

@@ -29,7 +29,7 @@ export const SERVICES_DATA: ServiceScene[] = [
     description:
       "Prepare and complete your exam registration with local, guided support from profile setup through slip printing.",
     category: "JAMB, Post-UTME & Exam Registration",
-    image: "/images/service-jamb.png",
+    image: "/images/service-jamb.webp",
     imageAlt: "AI-generated concept image of exam registration support",
     icon: FileText,
     specs: ["Biometrics", "Profile setup", "Slip printing"],
@@ -40,7 +40,7 @@ export const SERVICES_DATA: ServiceScene[] = [
     description:
       "Get exam slips, past questions and project documents printed, scanned or bound at the Ugbowo centre.",
     category: "High-Speed Printing, Photocopy & Binding",
-    image: "/images/service-print.png",
+    image: "/images/service-print.webp",
     imageAlt: "AI-generated concept image of printing and project binding services",
     icon: Printer,
     specs: ["Exam slips", "Past questions", "Project binding"],
@@ -51,7 +51,7 @@ export const SERVICES_DATA: ServiceScene[] = [
     description:
       "Prepare clear, well-formatted assignments, letters and documents, with help for online portal uploads.",
     category: "Document Typing & Online Applications",
-    image: "/images/service-typing.png",
+    image: "/images/service-typing.webp",
     imageAlt: "AI-generated concept image of document typing and portal support",
     icon: FileText,
     specs: ["Assignments", "Letters", "Portal uploads"],
@@ -62,7 +62,7 @@ export const SERVICES_DATA: ServiceScene[] = [
     description:
       "Get guided assistance with profile codes, NIN mismatches, biometrics and common portal issues.",
     category: "Profile Code / Biometric / Portal Issue",
-    image: "/images/service-portal-assistance.png",
+    image: "/images/service-portal-assistance.webp",
     imageAlt: "AI-generated concept image of a staff member guiding a customer through an online portal",
     icon: FileText,
     specs: ["Profile code help", "NIN & biometric guidance", "Portal troubleshooting"],
@@ -76,19 +76,19 @@ function ServiceVisual({ service, index, onViewImage }: { service: ServiceScene;
   return (
     <div
       data-service-visual
-      className={`service-visual absolute inset-0 overflow-hidden rounded-[2rem] border border-[#E5E0D8] bg-[#FFFEFA] shadow-[0_35px_100px_rgba(45,38,25,0.18)] ${index === 0 ? "" : "invisible"}`}
+      className={`service-visual absolute inset-0 overflow-hidden rounded-[2rem] border border-[#E5E0D8] bg-[#FFFEFA] shadow-[0_8px_24px_rgba(45,38,25,0.12)] ${index === 0 ? "" : "invisible"}`}
     >
       {service.image ? (
         <>
           <button type="button" onClick={() => onViewImage(service)} aria-label={`View concept image for ${service.title}`} className="absolute inset-0 z-10 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F5132]">
-            <Image src={service.image} alt={service.imageAlt ?? ""} fill priority={index === 0} sizes="(max-width: 1024px) 82vw, 38vw" className="object-cover" />
+            <Image src={service.image} alt={service.imageAlt ?? ""} fill loading="lazy" decoding="async" sizes="(max-width: 1024px) 82vw, 38vw" className="object-cover" />
           </button>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-white/5" />
         </>
       ) : (
         <div className="service-placeholder-frame relative flex h-full flex-col items-center justify-center overflow-hidden bg-[#171714] px-8 text-center text-[#F7F5F0]">
           <div className="service-placeholder-grid pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
-          <span className="relative grid h-24 w-24 place-items-center rounded-[1.5rem] border border-white/15 bg-white/[0.06] shadow-[0_18px_60px_rgba(0,0,0,0.3)] sm:h-32 sm:w-32">
+          <span className="relative grid h-24 w-24 place-items-center rounded-[1.5rem] border border-white/15 bg-white/[0.06] shadow-[0_8px_24px_rgba(0,0,0,0.22)] sm:h-32 sm:w-32">
             <Icon className="h-11 w-11 sm:h-14 sm:w-14" strokeWidth={1.2} aria-hidden="true" />
           </span>
           <span className="relative mt-6 font-display text-2xl sm:text-4xl">Portal assistance</span>
@@ -122,72 +122,77 @@ export function Services({ onSelectService }: ServicesProps) {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
-    media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-      const section = sectionRef.current;
-      const stage = stageRef.current;
-      const progress = progressRef.current;
-      if (!section || !stage) return;
+    const section = sectionRef.current;
+    if (!section) return;
 
-      const visuals = Array.from(stage.querySelectorAll<HTMLElement>("[data-service-visual]"));
-      gsap.set(visuals, { autoAlpha: 0, scale: 0.92, rotation: -6 });
-      gsap.set(visuals[0], { autoAlpha: 1, scale: 1, rotation: 0 });
+    const context = gsap.context(() => {
+      media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        const stage = stageRef.current;
+        const progress = progressRef.current;
+        if (!stage) return;
 
-      const transitionStart = 0.62;
-      const transitionDuration = 0.38;
-      const textSwitchOffset = transitionStart + transitionDuration / 2;
-      let timeline: gsap.core.Timeline;
-      timeline = gsap.timeline({
-        onUpdate: () => {
-          // Read the scrubbed playhead so the copy follows the image through scrub smoothing.
-          const playhead = timeline.time();
-          const nextIndex = Math.min(
-            SERVICES_DATA.length - 1,
-            Math.max(0, Math.floor(playhead - textSwitchOffset + 1))
+        const visuals = Array.from(stage.querySelectorAll<HTMLElement>("[data-service-visual]"));
+        gsap.set(visuals, { autoAlpha: 0, scale: 0.92, rotation: -6 });
+        gsap.set(visuals[0], { autoAlpha: 1, scale: 1, rotation: 0 });
+
+        const transitionStart = 0.62;
+        const transitionDuration = 0.38;
+        const textSwitchOffset = transitionStart + transitionDuration / 2;
+        let timeline: gsap.core.Timeline;
+        timeline = gsap.timeline({
+          onUpdate: () => {
+            const playhead = timeline.time();
+            const nextIndex = Math.min(
+              SERVICES_DATA.length - 1,
+              Math.max(0, Math.floor(playhead - textSwitchOffset + 1))
+            );
+            if (nextIndex !== activeIndexRef.current) {
+              activeIndexRef.current = nextIndex;
+              setActiveIndex(nextIndex);
+            }
+            if (progress) gsap.set(progress, { scaleY: timeline.progress() });
+          },
+          scrollTrigger: {
+            trigger: section,
+            pin: stage,
+            start: "top top+=72",
+            end: () => `+=${window.innerHeight * (SERVICES_DATA.length - 1)}`,
+            scrub: 1,
+            pinSpacing: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        visuals.forEach((visual, index) => {
+          if (index === visuals.length - 1) return;
+          const transitionAt = index + transitionStart;
+          timeline.to(visual, { autoAlpha: 0, scale: 0.94, rotation: 6, duration: transitionDuration }, transitionAt);
+          timeline.fromTo(
+            visuals[index + 1],
+            { autoAlpha: 0, scale: 0.9, rotation: -6 },
+            { autoAlpha: 1, scale: 1, rotation: 0, duration: transitionDuration },
+            transitionAt
           );
-          if (nextIndex !== activeIndexRef.current) {
-            activeIndexRef.current = nextIndex;
-            setActiveIndex(nextIndex);
-          }
-          if (progress) gsap.set(progress, { scaleY: timeline.progress() });
-        },
-        scrollTrigger: {
-          trigger: section,
-          pin: stage,
-          start: "top top+=72",
-          end: () => `+=${window.innerHeight * (SERVICES_DATA.length - 1)}`,
-          scrub: 1,
-          pinSpacing: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
+        });
       });
+    }, section);
 
-      visuals.forEach((visual, index) => {
-        if (index === visuals.length - 1) return;
-        const transitionAt = index + transitionStart;
-        timeline.to(visual, { autoAlpha: 0, scale: 0.94, rotation: 6, duration: transitionDuration }, transitionAt);
-        timeline.fromTo(
-          visuals[index + 1],
-          { autoAlpha: 0, scale: 0.9, rotation: -6 },
-          { autoAlpha: 1, scale: 1, rotation: 0, duration: transitionDuration },
-          transitionAt
-        );
-      });
-
-      return () => {
-        timeline.scrollTrigger?.kill();
-        timeline.kill();
-      };
-    });
-
-    return () => media.revert();
+    return () => {
+      media.revert();
+      context.revert();
+    };
   }, []);
 
   useEffect(() => {
     if (activeIndex === 0) return;
-    const copies = document.querySelectorAll("[data-service-copy]");
-    if (!copies.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.fromTo(copies, { autoAlpha: 0.5, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.32, ease: "power2.out", overwrite: true });
+    const section = sectionRef.current;
+    if (!section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const context = gsap.context(() => {
+      const copies = section.querySelectorAll<HTMLElement>("[data-service-copy]");
+      gsap.fromTo(copies, { autoAlpha: 0.5, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.32, ease: "power2.out", overwrite: true });
+    }, section);
+    return () => context.revert();
   }, [activeIndex]);
 
   return (
@@ -265,7 +270,7 @@ export function Services({ onSelectService }: ServicesProps) {
                   {service.image ? (
                     <>
                       <button type="button" onClick={() => setSelectedImage(service)} aria-label={`View concept image for ${service.title}`} className="absolute inset-0 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F5132]">
-                        <Image src={service.image} alt={service.imageAlt ?? ""} fill sizes="90vw" className="object-cover" />
+                        <Image src={service.image} alt={service.imageAlt ?? ""} fill loading="lazy" decoding="async" sizes="90vw" className="object-cover" />
                       </button>
                     </>
                   ) : (
@@ -292,7 +297,7 @@ export function Services({ onSelectService }: ServicesProps) {
       </div>
 
       {selectedImage?.image && (
-        <div role="dialog" aria-modal="true" aria-label={`AI concept image for ${selectedImage.title}`} data-lenis-prevent className="service-image-lightbox fixed inset-0 z-[100] flex items-center justify-center bg-[#111111]/95 p-4 backdrop-blur-md sm:p-8" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedImage(null); }}>
+        <div role="dialog" aria-modal="true" aria-label={`AI concept image for ${selectedImage.title}`} data-lenis-prevent className="service-image-lightbox fixed inset-0 z-[100] flex items-center justify-center bg-[#111111]/95 p-4 sm:p-8" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedImage(null); }}>
           <div className="relative w-full max-w-6xl">
             <div className="mb-4 flex items-start justify-between gap-6 text-[#F7F5F0]">
               <div>
@@ -304,7 +309,7 @@ export function Services({ onSelectService }: ServicesProps) {
               </button>
             </div>
             <div className="relative h-[min(68vh,44rem)] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#201E1B]">
-              <Image src={selectedImage.image} alt={selectedImage.imageAlt ?? selectedImage.title} fill sizes="90vw" className="object-contain" />
+              <Image src={selectedImage.image} alt={selectedImage.imageAlt ?? selectedImage.title} fill loading="lazy" decoding="async" sizes="90vw" className="object-contain" />
             </div>
           </div>
         </div>

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { BotpressWebchat } from "@/components/BotpressWebchat";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
+  weight: ["400", "600", "700"],
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
   display: "swap",
@@ -18,14 +19,9 @@ const instrumentSerif = Instrument_Serif({
 });
 
 const jetBrainsMono = JetBrains_Mono({
+  weight: "400",
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
   display: "swap",
 });
 
@@ -46,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${instrumentSerif.variable} ${inter.variable} ${jetBrainsMono.variable}`}>
+    <html lang="en" className={`${plusJakarta.variable} ${instrumentSerif.variable} ${jetBrainsMono.variable}`}>
       <body className="min-h-screen antialiased">
         {children}
         <BotpressWebchat />

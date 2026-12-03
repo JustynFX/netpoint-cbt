@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -52,10 +52,11 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
-  const [dataMode, setDataMode] = useState<"live" | "demo">("live");
+  const [dataMode, setDataMode] = useState<"live" | "unavailable" | "loading">("loading");
   const [warning, setWarning] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const enquiryRequestRef = useRef<AbortController | null>(null);
 
   const [labelFilter, setLabelFilter] = useState<FilterLabel>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -73,11 +74,15 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
   };
 
   const loadEnquiries = useCallback(async () => {
+    enquiryRequestRef.current?.abort();
+    const controller = new AbortController();
+    enquiryRequestRef.current = controller;
     setLoadingData(true);
     setFetchError(null);
     try {
       const response = await fetch("/api/admin/enquiries", {
         cache: "no-store",
+        signal: controller.signal,
       });
       if (response.status === 401) {
         setAuthenticated(false);
@@ -85,23 +90,42 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
       }
       const data = (await response.json()) as {
         ok: boolean;
-        mode?: "live" | "demo";
+        mode?: "live" | "unavailable";
         warning?: string | null;
         enquiries?: EnquiryRecord[];
         error?: string;
       };
       if (!response.ok || !data.ok) {
+        setDataMode("unavailable");
+        setWarning(data.error ?? "The live sheet request failed. Showing the last successfully loaded records, if any.");
         setFetchError(data.error || "Unable to load enquiries.");
         return;
       }
-      setDataMode(data.mode ?? "live");
-      setWarning(data.warning ?? null);
-      setEnquiries(data.enquiries ?? []);
-    } catch {
+      if (data.mode === "live") {
+        setDataMode("live");
+        setWarning(null);
+        setEnquiries(data.enquiries ?? []);
+      } else {
+        // Never replace real sheet rows with fallback/demo records. Keep the last
+        // successful result visible and mark it as stale until the next live read.
+        setDataMode("unavailable");
+        setWarning(data.warning ?? "The live sheet is unavailable. Showing the last successfully loaded records, if any.");
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setDataMode("unavailable");
+      setWarning("The live sheet could not be reached. Showing the last successfully loaded records, if any.");
       setFetchError("Network error while fetching enquiries.");
     } finally {
-      setLoadingData(false);
+      if (enquiryRequestRef.current === controller) {
+        enquiryRequestRef.current = null;
+        setLoadingData(false);
+      }
     }
+  }, []);
+
+  useEffect(() => {
+    return () => enquiryRequestRef.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -204,7 +228,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
         </button>
         <div className="admin-login-card w-full max-w-md rounded-2xl border border-slate-800 bg-white p-6 shadow-2xl sm:p-8">
           <div className="flex items-center gap-3">
-            <Image src="/netpoint-logo.png" alt="NetPoint CBT" width={1536} height={1024} className="h-14 w-20 shrink-0 object-contain" />
+            <Image src="/netpoint-logo.webp" alt="NetPoint CBT" width={768} height={768} className="h-14 w-20 shrink-0 object-contain" />
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">
                 Owner Portal
@@ -282,7 +306,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
-            <Image src="/netpoint-logo.png" alt="NetPoint CBT" width={1536} height={1024} className="h-12 w-[4.5rem] object-contain" />
+              <Image src="/netpoint-logo.webp" alt="NetPoint CBT" width={768} height={768} className="h-12 w-[4.5rem] object-contain" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-extrabold sm:text-lg">
@@ -295,7 +319,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
                       : "bg-amber-500/20 text-amber-300"
                   }`}
                 >
-                  {dataMode === "live" ? "Live Sheet" : "Preview Mode"}
+                  {dataMode === "live" ? "Live Sheet" : dataMode === "loading" ? "Loading" : "Sheet Unavailable"}
                 </span>
               </div>
               <p className="text-xs text-slate-400">

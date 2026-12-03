@@ -20,6 +20,7 @@ export function HomeShell() {
   const [selectedService, setSelectedService] = useState<ServiceCategory>(
     SERVICE_CATEGORIES[0]
   );
+  const appRootRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
@@ -50,55 +51,78 @@ export function HomeShell() {
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    const media = gsap.matchMedia();
-
-    media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
-      const lenis = new Lenis({ smoothWheel: true, lerp: 0.08 });
-      lenisRef.current = lenis;
-      const updateScrollTrigger = () => ScrollTrigger.update();
-      const raf = (time: number) => lenis.raf(time * 1000);
-      lenis.on("scroll", updateScrollTrigger);
-      gsap.ticker.add(raf);
-      gsap.ticker.lagSmoothing(0);
-      return () => {
-        gsap.ticker.remove(raf);
-        lenis.off("scroll", updateScrollTrigger);
-        lenis.destroy();
-        lenisRef.current = null;
-      };
+    gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.config({
+      autoRefreshEvents: "visibilitychange,DOMContentLoaded,resize",
     });
+    const media = gsap.matchMedia();
+    const root = appRootRef.current;
+    if (!root) return;
 
-    media.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.utils.toArray<HTMLElement>("h1, h2, h3, h4, h5, h6, article, .reveal-card").forEach((element) => {
-        if (element.closest(".service-desktop-stage")) return;
-        if (window.matchMedia("(min-width: 1024px)").matches && element.closest(".service-mobile-list")) return;
-        gsap.fromTo(
-          element,
-          { autoAlpha: 0, y: 24 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.8,
-            ease: "power2.out",
-            scrollTrigger: { trigger: element, start: "top 86%", once: true },
+    const context = gsap.context(() => {
+      media.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        const lenis = new Lenis({ smoothWheel: true, lerp: 0.08, autoRaf: false });
+        lenisRef.current = lenis;
+        let lenisFrame = 0;
+        const raf = (time: number) => {
+          lenisFrame = 0;
+          if (lenis.isStopped) return;
+          lenis.raf(time);
+          if (lenis.isScrolling === "smooth") {
+            lenisFrame = window.requestAnimationFrame(raf);
           }
-        );
+        };
+        const startLenisFrame = () => {
+          if (!lenisFrame && !lenis.isStopped) {
+            lenisFrame = window.requestAnimationFrame(raf);
+          }
+        };
+        const updateScrollTrigger = () => ScrollTrigger.update();
+        lenis.on("virtual-scroll", startLenisFrame);
+        lenis.on("scroll", updateScrollTrigger);
+        return () => {
+          lenis.off("virtual-scroll", startLenisFrame);
+          lenis.off("scroll", updateScrollTrigger);
+          if (lenisFrame) window.cancelAnimationFrame(lenisFrame);
+          lenis.destroy();
+          lenisRef.current = null;
+        };
       });
 
-      const heroImage = document.querySelector<HTMLElement>(".hero-focal");
-      if (heroImage) {
-        gsap.to(heroImage, {
-          y: -12,
-          duration: 3.2,
-          ease: "sine.inOut",
-          repeat: -1,
-          yoyo: true,
+      media.add("(prefers-reduced-motion: no-preference)", () => {
+        root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6, article, .reveal-card").forEach((element) => {
+          if (element.classList.contains("hero-headline")) return;
+          if (element.closest(".service-desktop-stage")) return;
+          if (window.matchMedia("(min-width: 1024px)").matches && element.closest(".service-mobile-list")) return;
+          gsap.fromTo(
+            element,
+            { autoAlpha: 0, y: 24 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.8,
+              ease: "power2.out",
+              scrollTrigger: { trigger: element, start: "top 86%", once: true },
+            }
+          );
         });
-      }
-    });
+      });
+
+    }, root);
+
+    let refreshFrame = 0;
+    const refreshAfterInitialLoad = () => {
+      if (refreshFrame) return;
+      refreshFrame = window.requestAnimationFrame(() => {
+        refreshFrame = 0;
+        ScrollTrigger.refresh();
+      });
+    };
+    if (document.readyState === "complete") refreshAfterInitialLoad();
+    else window.addEventListener("load", refreshAfterInitialLoad, { once: true });
 
     const magneticTargets = Array.from(
-      document.querySelectorAll<HTMLElement>(".magnetic-button")
+      root.querySelectorAll<HTMLElement>(".magnetic-button")
     );
     const moveMagnet = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
@@ -122,6 +146,9 @@ export function HomeShell() {
 
     return () => {
       media.revert();
+      context.revert();
+      window.removeEventListener("load", refreshAfterInitialLoad);
+      if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
       magneticTargets.forEach((button) => {
         button.removeEventListener("pointermove", moveMagnet);
         button.removeEventListener("pointerleave", resetMagnet);
@@ -145,6 +172,7 @@ export function HomeShell() {
 
   return (
     <div
+      ref={appRootRef}
       data-theme={theme}
       className="app-theme-root flex min-h-screen min-w-0 flex-col overflow-x-clip"
     >
