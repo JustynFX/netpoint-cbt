@@ -1,245 +1,91 @@
 "use client";
 
 import { useState } from "react";
-import {
-  AlertTriangle,
-  Camera,
-  CheckSquare,
-  RotateCcw,
-  Square,
-  CalendarCheck,
-  Info,
-} from "lucide-react";
+import { CalendarCheck, Check, RotateCcw } from "lucide-react";
 import type { ServiceCategory } from "@/lib/constants";
 
 interface JambChecklistProps {
   onOpenEnquiry: (service?: ServiceCategory) => void;
 }
 
-interface ChecklistItem {
-  id: string;
-  label: string;
-  detail: string;
-}
-
-const checklistItems: ChecklistItem[] = [
-  {
-    id: "nin",
-    label: "Valid NIN Slip / National ID Number",
-    detail:
-      "Verify that your full name and date of birth on your NIMC slip match your O'Level documents.",
-  },
-  {
-    id: "profile-code",
-    label: "10-Character JAMB Profile Code",
-    detail:
-      "Text 'NIN' followed by a space and your 11-digit NIN to 55019 or 66019 from your personal SIM.",
-  },
-  {
-    id: "olevel",
-    label: "O'Level Results (WAEC / NECO / NABTEB)",
-    detail:
-      "Bring clear copies (maximum of two sittings) or let us know if you are registering with Awaiting Result.",
-  },
-  {
-    id: "contact",
-    label: "Active Personal Email & Phone Number",
-    detail:
-      "Use an email address you can open on your phone—JAMB sends confirmation and CAPS updates directly to it.",
-  },
-  {
-    id: "course-choice",
-    label: "Preferred Institution, Course & UTME Subjects",
-    detail:
-      "Confirm your 1st–4th choice schools and exact JAMB subject combination for your UNIBEN or chosen course.",
-  },
-  {
-    id: "previous-reg",
-    label: "Previous JAMB Reg Number (Direct Entry / Re-sit only)",
-    detail:
-      "Required if you are applying for Direct Entry or updating an existing JAMB profile.",
-  },
+const checklistItems = [
+  { id: "nin", label: "NIN Slip", detail: "Check that your name and date of birth match your registration documents." },
+  { id: "profile", label: "JAMB Profile Code", detail: "Bring your 10-character profile code. If needed, request it from your personal SIM using 55019 or 66019." },
+  { id: "contact", label: "Valid Email & Phone Number", detail: "Use an email and phone number you can access for registration updates." },
+  { id: "olevel", label: "O'Level Results (WAEC/NECO)", detail: "Bring clear results or let the team know if you are registering with awaiting results." },
+  { id: "photo", label: "Passport Photo Guidelines", detail: "No glasses, tinted shades, hats or face caps. Keep both ears visible and use a plain light background." },
 ];
 
-const photoRules = [
-  "No eyeglasses, tinted shades, hats, or face caps.",
-  "Both ears must be clearly visible with a neutral expression.",
-  "Plain white or clean light background; neat, modest dressing.",
-  "Keep fingers clean and dry for smooth biometric thumbprint capture.",
-];
+type Props = JambChecklistProps;
 
-export function JambChecklist({ onOpenEnquiry }: JambChecklistProps) {
+export function JambChecklist({ onOpenEnquiry }: Props) {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
-
-  const toggleItem = (id: string) => {
-    setCheckedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const progress = Math.round((checkedIds.length / checklistItems.length) * 100);
+  const toggle = (id: string) => setCheckedIds((current) => current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]);
+  const progress = Math.round(checkedIds.length / checklistItems.length * 100);
 
   return (
-    <section id="checklist" className="bg-white py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-              Pre-Visit Preparation
-            </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              JAMB &amp; Post-UTME &ldquo;What to Bring&rdquo; Checklist
+    <section id="checklist" className="checklist-section bg-[#F7F5F0] py-24 text-[#111111]">
+      <div className="mx-auto max-w-[90rem] px-5 sm:px-8 lg:px-14">
+        <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-16">
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#0F5132] sm:text-[10px]">Before you visit · JAMB registration</p>
+            <h2 className="mt-4 max-w-4xl font-display text-[clamp(3.2rem,7vw,7.25rem)] leading-[0.82] tracking-[-0.045em] text-[#111111]">
+              WHAT TO BRING FOR JAMB REGISTRATION
             </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Tick off each requirement before leaving home so your registration at our Ugbowo
-              centre takes minutes instead of multiple trips.
+            <p className="mt-6 max-w-2xl text-sm leading-6 text-[#5f5b55] sm:text-base sm:leading-7">
+              Tick off your essentials before you set out for the Ugbowo centre. You can ask the team if anything is unclear.
             </p>
           </div>
 
-          {checkedIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setCheckedIds([])}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reset Checklist
-            </button>
-          )}
-        </div>
-
-        <div className="mt-10 grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Interactive Checklist */}
-          <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-7 lg:col-span-7">
+          <div className="reveal-card rounded-3xl border border-[#E5E0D8] bg-[#FFFEFA] p-5 sm:p-7">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-sm font-bold text-slate-900">
-                Readiness Progress ({checkedIds.length} of {checklistItems.length} ready)
-              </span>
-              <span className="text-sm font-bold text-emerald-600">{progress}%</span>
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#777168]">Your preparation</p>
+                <p className="mt-1 text-sm font-semibold text-[#111111]">{checkedIds.length} of {checklistItems.length} items ready</p>
+              </div>
+              {checkedIds.length > 0 && (
+                <button type="button" onClick={() => setCheckedIds([])} className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E0D8] px-3 py-2 text-[10px] font-semibold text-[#5f5b55] transition hover:border-[#0F5132] hover:text-[#0F5132]">
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />Reset
+                </button>
+              )}
             </div>
-
-            <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${progress}%` }}
-              />
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#E5E0D8]" role="progressbar" aria-label="Checklist progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+              <div className="h-full rounded-full bg-[#0F5132] transition-[width] duration-500" style={{ width: `${progress}%` }} />
             </div>
-
-            <ul className="mt-6 space-y-3">
+            <div className="mt-5 flex flex-wrap gap-2.5">
               {checklistItems.map((item) => {
-                const isChecked = checkedIds.includes(item.id);
+                const checked = checkedIds.includes(item.id);
                 return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggleItem(item.id)}
-                      aria-pressed={isChecked}
-                      className={`flex w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-all cursor-pointer ${
-                        isChecked
-                          ? "border-emerald-300 bg-emerald-50/70"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                      }`}
-                    >
-                      <span className="mt-0.5 shrink-0 text-emerald-600">
-                        {isChecked ? (
-                          <CheckSquare className="h-5 w-5" aria-hidden="true" />
-                        ) : (
-                          <Square className="h-5 w-5 text-slate-400" aria-hidden="true" />
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <span
-                          className={`block text-sm font-bold sm:text-base ${
-                            isChecked ? "text-emerald-950 line-through decoration-emerald-500/60" : "text-slate-900"
-                          }`}
-                        >
-                          {item.label}
-                        </span>
-                        <span className="mt-1 block text-xs leading-relaxed text-slate-600 sm:text-sm">
-                          {item.detail}
-                        </span>
-                      </div>
-                    </button>
-                  </li>
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => toggle(item.id)}
+                    aria-pressed={checked}
+                    title={item.detail}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2.5 text-left text-xs font-semibold leading-4 transition-colors sm:text-sm ${checked ? "border-[#0F5132] bg-[#0F5132] text-white" : "border-[#E5E0D8] bg-[#F7F5F0] text-[#292722] hover:border-[#0F5132]"}`}
+                  >
+                    <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${checked ? "border-white/50 bg-white/15" : "border-[#B7B0A5]"}`}>
+                      {checked && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+                    </span>
+                    {item.label}
+                  </button>
                 );
               })}
-            </ul>
-          </div>
-
-          {/* Right Column: Passport Rules & Issue Help */}
-          <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-slate-900 p-6 text-white shadow-sm sm:p-7">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-                  <Camera className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-lg font-bold">Passport &amp; Biometric Rules</h3>
-                  <p className="text-xs text-slate-300">
-                    Avoid rejected captures during registration
-                  </p>
-                </div>
-              </div>
-
-              <ul className="mt-5 space-y-3 text-sm text-slate-200">
-                {photoRules.map((rule) => (
-                  <li key={rule} className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
-                    <span>{rule}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-6 border-t border-slate-800 pt-5">
-                <button
-                  type="button"
-                  onClick={() => onOpenEnquiry("JAMB, Post-UTME & Exam Registration")}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-600 cursor-pointer"
-                >
-                  <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-                  Items Ready? Book a Slot
-                </button>
-              </div>
             </div>
-
-            {/* Troubleshooting / Profile Code Help Box */}
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-              <div className="flex items-start gap-3">
-                <AlertTriangle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
-                  aria-hidden="true"
-                />
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-                    Profile Code, NIN, or Biometric Issue?
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                    Not receiving your 55019/66019 SMS, seeing a NIMC mismatch, or had past
-                    thumbprint capture trouble? Send us an enquiry before coming in so Mr. Edosa
-                    can review the exact issue.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEnquiry("Profile Code / Biometric / Portal Issue")}
-                    className="mt-3 inline-flex items-center text-sm font-bold text-amber-900 underline decoration-amber-400 underline-offset-4 hover:text-amber-950 cursor-pointer"
-                  >
-                    Report a Profile Code or Portal Issue &rarr;
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Compliance Note (The Never Rule) */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-xs leading-relaxed text-slate-600">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-              <p>
-                <strong>Official Examination Notice:</strong> NetPoint CBT provides accurate
-                registration, printing, and technical assistance only. Examination scores,
-                cut-off marks, and admissions are determined strictly by JAMB, WAEC, and UNIBEN.
-              </p>
-            </div>
+            <p className="mt-5 text-xs leading-5 text-[#777168]">
+              {checkedIds.length === checklistItems.length
+                ? "All set. Contact the team to confirm your visit."
+                : "Tap an item when it is ready. Hover or focus an item for a quick reminder."}
+            </p>
+            <button type="button" onClick={() => onOpenEnquiry("JAMB, Post-UTME & Exam Registration")} className="magnetic-button mt-6 inline-flex items-center gap-2 rounded-full bg-[#0F5132] px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#0A3D25]">
+              <CalendarCheck className="h-4 w-4" aria-hidden="true" />Enquire about registration
+            </button>
           </div>
         </div>
+
+        <p className="mt-8 border-l-2 border-[#D97706] pl-4 text-xs leading-5 text-[#6b5540]">
+          NetPoint provides registration and preparation support. Official examination results are issued by the relevant exam body.
+        </p>
       </div>
     </section>
   );

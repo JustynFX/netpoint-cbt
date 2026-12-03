@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
   Flame,
   Inbox,
-  Lock,
   LogOut,
   MessageSquare,
+  Moon,
   RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
+  Sun,
 } from "lucide-react";
 import type { EnquiryRecord } from "@/lib/sheets-csv";
 import type { TriageLabel } from "@/lib/triage";
@@ -43,6 +45,7 @@ function LabelBadge({ label }: { label: TriageLabel }) {
 }
 
 export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [pin, setPin] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
@@ -56,6 +59,17 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
 
   const [labelFilter, setLabelFilter] = useState<FilterLabel>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("netpoint-theme-v2");
+    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+  }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    setTheme(nextTheme);
+    window.localStorage.setItem("netpoint-theme-v2", nextTheme);
+  };
 
   const loadEnquiries = useCallback(async () => {
     setLoadingData(true);
@@ -170,15 +184,16 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
 
   if (!authenticated) {
     return (
-      <div data-theme="dark" className="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-white p-6 shadow-2xl sm:p-8">
+      <div data-theme={theme} className="admin-login-page relative flex min-h-screen items-center justify-center bg-slate-900 px-4 py-12">
+        <button type="button" onClick={toggleTheme} className="absolute right-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-white transition hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>
+          {theme === "light" ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+        </button>
+        <div className="admin-login-card w-full max-w-md rounded-2xl border border-slate-800 bg-white p-6 shadow-2xl sm:p-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
-              <Lock className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <Image src="/netpoint-logo.png" alt="NetPoint CBT" width={1536} height={1024} className="h-14 w-20 shrink-0 object-contain" />
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">
-                NetPoint CBT Owner Portal
+                Owner Portal
               </h1>
               <p className="text-xs text-slate-500">
                 Mr. Edosa Ekhator &bull; Ugbowo, Benin City
@@ -241,7 +256,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
   }
 
   return (
-    <div data-theme="dark" className="min-h-screen bg-slate-50 pb-16">
+    <div data-theme={theme} className="admin-dashboard min-h-screen bg-slate-50 pb-16">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-900 text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
@@ -253,10 +268,11 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
+            <Image src="/netpoint-logo.png" alt="NetPoint CBT" width={1536} height={1024} className="h-12 w-[4.5rem] object-contain" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-extrabold sm:text-lg">
-                  NetPoint CBT Admin
+                  Owner Portal
                 </h1>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
@@ -275,6 +291,9 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button type="button" onClick={toggleTheme} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 transition-colors hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>
+              {theme === "light" ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+            </button>
             <button
               type="button"
               onClick={() => void loadEnquiries()}

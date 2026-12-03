@@ -143,6 +143,7 @@ export async function fetchEnquiriesFromSheet(): Promise<{
     endpoint.searchParams.set("action", "csv");
     const response = await fetch(endpoint, {
       cache: "no-store",
+      redirect: "follow",
       signal: AbortSignal.timeout(10000),
     });
 
@@ -151,6 +152,25 @@ export async function fetchEnquiriesFromSheet(): Promise<{
     }
 
     const csvText = await response.text();
+    const trimmedResponse = csvText.trimStart();
+    if (trimmedResponse.startsWith("<")) {
+      throw new Error("Google Sheets returned an HTML page instead of CSV");
+    }
+    if (trimmedResponse.startsWith("{")) {
+      let errorText = "Google Sheets returned an unexpected JSON response";
+      try {
+        const payload = JSON.parse(trimmedResponse) as { error?: unknown };
+        if (typeof payload.error === "string" && /unauthori[sz]ed/i.test(payload.error)) {
+          errorText = "Google Sheets rejected the API token";
+        } else if (typeof payload.error === "string") {
+          errorText = `Google Sheets reported an error: ${payload.error}`;
+        }
+      } catch {
+        // Keep the generic response error when the body is not valid JSON.
+      }
+      throw new Error(errorText);
+    }
+
     const matrix = parseCsv(csvText);
 
     if (matrix.length === 0) {
@@ -162,6 +182,10 @@ export async function fetchEnquiriesFromSheet(): Promise<{
       header.includes("timestamp") ||
       header.includes("name") ||
       header.includes("label");
+
+    if (!hasHeader) {
+      throw new Error("Google Sheets response did not contain the expected enquiry headers");
+    }
 
     const dataRows = hasHeader ? matrix.slice(1) : matrix;
 
@@ -195,11 +219,27 @@ export async function fetchEnquiriesFromSheet(): Promise<{
     return { mode: "live", enquiries: parsed };
   } catch (error) {
     console.error("[NetPoint][Admin] Failed to fetch Google Sheet CSV:", error);
+    const message = error instanceof Error ? error.message : "Unknown connection error";
+    let reason = "Check the Apps Script deployment and Vercel function logs.";
+
+    if (message.includes("HTTP ")) {
+      reason = `${message}. Check the Apps Script deployment access and token.`;
+    } else if (/rejected the API token/i.test(message)) {
+      reason = "The Apps Script token does not match GOOGLE_SHEET_API_TOKEN in Vercel.";
+    } else if (/HTML page/i.test(message)) {
+      reason = "Google returned a sign-in or deployment page. Set the web app access to Anyone and verify its /exec URL.";
+    } else if (/timed out|timeout/i.test(message)) {
+      reason = "The Google Sheets request timed out. Try refreshing again shortly.";
+    } else if (/expected enquiry headers/i.test(message)) {
+      reason = "The deployed Apps Script returned an unexpected sheet format. Deploy the latest script version.";
+    } else if (/reported an error:/i.test(message)) {
+      reason = message;
+    }
+
     return {
       mode: "demo",
       enquiries: DEMO_ENQUIRIES,
-      warning:
-        "Could not fetch the live Google Sheet right now. Showing preview rows.",
+      warning: `Could not fetch the live Google Sheet. ${reason} Showing preview rows.`,
     };
   }
 }
