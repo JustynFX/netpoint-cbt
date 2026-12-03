@@ -60,12 +60,13 @@ export function Navbar({ onOpenEnquiry, theme, onToggleTheme }: NavbarProps) {
           <button
             type="button"
             onClick={onToggleTheme}
-            className="theme-toggle inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E0D8] text-slate-700 transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 cursor-pointer"
+            className="theme-toggle inline-flex h-10 items-center justify-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-current cursor-pointer"
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
             aria-pressed={theme === "dark"}
             title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
           >
-            {theme === "light" ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+            {theme === "light" ? <Moon className="theme-toggle-icon h-4 w-4" aria-hidden="true" /> : <Sun className="theme-toggle-icon h-4 w-4" aria-hidden="true" />}
+            <span className="hidden sm:inline">{theme === "light" ? "Dark" : "Light"}</span>
           </button>
           <span className="hidden sm:inline-flex">{bookingButton}</span>
           <button

@@ -113,7 +113,7 @@ export async function appendToGoogleSheet(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(row),
       redirect: "follow",
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(25000),
     });
 
     if (!response.ok) {

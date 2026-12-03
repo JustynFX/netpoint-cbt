@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { fetchEnquiriesFromSheet } from "@/lib/sheets-csv";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function GET() {
   const authed = await isAdminAuthenticated();

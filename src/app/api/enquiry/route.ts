@@ -6,6 +6,8 @@ import {
   sendOwnerTelegramAlert,
 } from "@/lib/notifications";
 
+export const maxDuration = 30;
+
 interface EnquiryRequestBody {
   name?: unknown;
   email?: unknown;
@@ -94,17 +96,35 @@ export async function POST(request: Request) {
     sendOwnerTelegramAlert(enquiry, triage.label, timestamp),
   ]);
 
+  const integrations = {
+    sheets: sheetsStatus,
+    email: emailStatus,
+    telegram: telegramStatus,
+  };
+
   console.info("[NetPoint][Enquiry] Processed", {
     timestamp,
     service,
     label: triage.label,
     triageSource: triage.source,
-    integrations: {
-      sheets: sheetsStatus,
-      email: emailStatus,
-      telegram: telegramStatus,
-    },
+    integrations,
   });
+
+  if (sheetsStatus !== "sent") {
+    return NextResponse.json(
+      {
+        ok: false,
+        label: triage.label,
+        timestamp,
+        integrations,
+        error:
+          sheetsStatus === "skipped"
+            ? "The enquiry was not saved because the Google Sheets connection is not configured. Please contact NetPoint directly so the team receives your request."
+            : "The enquiry could not be confirmed in the live Google Sheet. Please contact NetPoint directly so the team receives your request.",
+      },
+      { status: 503 }
+    );
+  }
 
   const customerSummary =
     triage.label === "HOT"
@@ -119,10 +139,6 @@ export async function POST(request: Request) {
     triageSource: triage.source,
     timestamp,
     summary: customerSummary,
-    integrations: {
-      sheets: sheetsStatus,
-      email: emailStatus,
-      telegram: telegramStatus,
-    },
+    integrations,
   });
 }

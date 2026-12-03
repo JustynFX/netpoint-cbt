@@ -144,7 +144,7 @@ export async function fetchEnquiriesFromSheet(): Promise<{
     const response = await fetch(endpoint, {
       cache: "no-store",
       redirect: "follow",
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(25000),
     });
 
     if (!response.ok) {
@@ -177,11 +177,14 @@ export async function fetchEnquiriesFromSheet(): Promise<{
       return { mode: "live", enquiries: [] };
     }
 
-    const header = matrix[0].map((col) => col.toLowerCase());
+    // Google Sheets CSV can include a UTF-8 BOM and harmless spacing/case
+    // differences in the first row. Normalize those before mapping columns.
+    const header = matrix[0].map((col) =>
+      col.replace(/^\uFEFF/, "").trim().toLowerCase()
+    );
     const hasHeader =
-      header.includes("timestamp") ||
-      header.includes("name") ||
-      header.includes("label");
+      header.some((col) => col.includes("name")) &&
+      header.some((col) => /message|enquir|inquir/.test(col));
 
     if (!hasHeader) {
       throw new Error("Google Sheets response did not contain the expected enquiry headers");
@@ -191,7 +194,17 @@ export async function fetchEnquiriesFromSheet(): Promise<{
 
     const findCol = (key: string, fallbackIndex: number) => {
       if (!hasHeader) return fallbackIndex;
-      const idx = header.findIndex((col) => col.includes(key));
+      const aliases: Record<string, string[]> = {
+        timestamp: ["timestamp", "date", "submitted at"],
+        name: ["name", "full name"],
+        email: ["email", "email address"],
+        phone: ["phone", "phone number", "mobile"],
+        service: ["service", "service category"],
+        message: ["message", "enquiry", "inquiry"],
+        label: ["label", "triage", "status"],
+      };
+      const names = aliases[key] ?? [key];
+      const idx = header.findIndex((col) => names.some((name) => col === name || col.includes(name)));
       return idx >= 0 ? idx : fallbackIndex;
     };
 
@@ -220,6 +233,10 @@ export async function fetchEnquiriesFromSheet(): Promise<{
   } catch (error) {
     console.error("[NetPoint][Admin] Failed to fetch Google Sheet CSV:", error);
     const message = error instanceof Error ? error.message : "Unknown connection error";
+    const causeCode =
+      error instanceof Error && typeof error.cause === "object" && error.cause !== null && "code" in error.cause
+        ? String((error.cause as { code?: unknown }).code ?? "")
+        : "";
     let reason = "Check the Apps Script deployment and Vercel function logs.";
 
     if (message.includes("HTTP ")) {
@@ -234,6 +251,18 @@ export async function fetchEnquiriesFromSheet(): Promise<{
       reason = "The deployed Apps Script returned an unexpected sheet format. Deploy the latest script version.";
     } else if (/reported an error:/i.test(message)) {
       reason = message;
+    } else if (/fetch failed|network/i.test(message) && causeCode) {
+      reason = `Vercel could not reach Apps Script (${causeCode}). Check the deployed /exec URL and the Apps Script web app availability.`;
+    } else if (/fetch failed|network/i.test(message)) {
+      reason = "Vercel could not reach Apps Script. Check the deployed /exec URL and the Apps Script web app availability.";
+    } else {
+      // Keep the diagnostic useful in the authenticated admin UI without
+      // exposing the private URL or token if either appears in an error.
+      const safeMessage = message
+        .replaceAll(apiToken, "[redacted]")
+        .replaceAll(webAppUrl, "[configured Apps Script URL]")
+        .slice(0, 180);
+      reason = `Unexpected Sheets response (${safeMessage}). Check the Vercel function log for details.`;
     }
 
     return {

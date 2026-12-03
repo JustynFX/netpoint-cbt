@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { Flip } from "gsap/Flip";
 
 interface GalleryImage {
   title: string;
@@ -58,14 +59,42 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   },
 ];
 
-export function Gallery() {
+interface CardOrigin {
+  parent: Node;
+  nextSibling: ChildNode | null;
+  className: string;
+  styleAttribute: string | null;
+}
+
+function setLenisPaused(paused: boolean) {
+  window.dispatchEvent(
+    new CustomEvent("netpoint:lenis-control", { detail: paused ? "stop" : "start" })
+  );
+}
+
+export function Gallery({ theme }: { theme: "light" | "dark" }) {
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const galleryRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLButtonElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const statementRef = useRef<HTMLHeadingElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const clickedCardRef = useRef<HTMLButtonElement | null>(null);
+  const cardOriginRef = useRef<CardOrigin | null>(null);
+  const flipStateRef = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  const selectedIndexRef = useRef<number | null>(null);
+  const closingRef = useRef(false);
+  const openAnimationsRef = useRef<gsap.core.Animation[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
+    setPortalRoot(document.body);
+  }, []);
+
+  useEffect(() => {
+    gsap.registerPlugin(Flip, ScrollTrigger);
     const media = gsap.matchMedia();
     media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
       const section = galleryRef.current;
@@ -80,6 +109,7 @@ export function Gallery() {
             autoAlpha: 1,
             ease: "none",
             scrollTrigger: {
+              id: `gallery-card-${card.dataset.galleryIndex}`,
               trigger: section,
               start: "top bottom",
               end: "bottom top",
@@ -93,34 +123,150 @@ export function Gallery() {
     return () => media.revert();
   }, []);
 
+  const closeShowcase = useCallback(() => {
+    const card = clickedCardRef.current;
+    const origin = cardOriginRef.current;
+    if (!card || !origin || selectedIndexRef.current === null || closingRef.current) return;
+
+    closingRef.current = true;
+    openAnimationsRef.current.forEach((animation) => animation.kill());
+    openAnimationsRef.current = [];
+    gsap.killTweensOf([captionRef.current, closeRef.current]);
+
+    const expandedState = Flip.getState(card);
+    card.className = origin.className;
+    if (origin.styleAttribute === null) card.removeAttribute("style");
+    else card.setAttribute("style", origin.styleAttribute);
+    const nextSibling = origin.nextSibling?.parentNode === origin.parent ? origin.nextSibling : null;
+    origin.parent.insertBefore(card, nextSibling);
+
+    const otherCards = Array.from(
+      galleryRef.current?.querySelectorAll<HTMLElement>("[data-gallery-card]") ?? []
+    ).filter((item) => item !== card);
+    const statement = statementRef.current;
+
+    const finishClose = () => {
+      const triggerId = `gallery-card-${selectedIndexRef.current}`;
+      ScrollTrigger.getById(triggerId)?.enable();
+      document.body.classList.remove("gallery-lightbox-open");
+      setLenisPaused(false);
+      triggerRef.current?.focus();
+      clickedCardRef.current = null;
+      cardOriginRef.current = null;
+      flipStateRef.current = null;
+      selectedIndexRef.current = null;
+      closingRef.current = false;
+      setSelectedIndex(null);
+      ScrollTrigger.update();
+    };
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    Flip.from(expandedState, {
+      duration: reduceMotion ? 0.01 : 0.9,
+      ease: "power3.inOut",
+      absolute: true,
+      scale: true,
+      onComplete: finishClose,
+    });
+    if (backdropRef.current) gsap.to(backdropRef.current, { autoAlpha: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut" });
+    if (captionRef.current) gsap.to([captionRef.current, closeRef.current], { autoAlpha: 0, duration: reduceMotion ? 0.01 : 0.25, ease: "power2.out" });
+    if (otherCards.length) gsap.to(otherCards, { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut", overwrite: "auto" });
+    if (statement) gsap.to(statement, { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: reduceMotion ? 0.01 : 0.8, ease: "power2.inOut", overwrite: "auto" });
+  }, []);
+
+  const openImage = (index: number, card: HTMLButtonElement) => {
+    if (selectedIndexRef.current !== null) return;
+
+    const parent = card.parentNode;
+    if (!parent) return;
+    selectedIndexRef.current = index;
+    closingRef.current = false;
+    clickedCardRef.current = card;
+    triggerRef.current = card;
+    cardOriginRef.current = {
+      parent,
+      nextSibling: card.nextSibling,
+      className: card.className,
+      styleAttribute: card.getAttribute("style"),
+    };
+    flipStateRef.current = Flip.getState(card);
+    ScrollTrigger.getById(`gallery-card-${index}`)?.disable(false);
+    document.body.classList.add("gallery-lightbox-open");
+    setLenisPaused(true);
+    setSelectedIndex(index);
+  };
+
+  useLayoutEffect(() => {
+    if (selectedIndex === null) return;
+    const card = clickedCardRef.current;
+    const frame = frameRef.current;
+    const startState = flipStateRef.current;
+    if (!card || !frame || !startState) return;
+
+    card.className = "gallery-card-expanded";
+    card.style.removeProperty("transform");
+    card.style.removeProperty("opacity");
+    card.style.removeProperty("visibility");
+    frame.insertBefore(card, frame.firstChild);
+
+    const otherCards = Array.from(
+      galleryRef.current?.querySelectorAll<HTMLElement>("[data-gallery-card]") ?? []
+    ).filter((item) => item !== card);
+    const drift = otherCards.map((item) => {
+      const bounds = item.getBoundingClientRect();
+      const xDirection = bounds.left + bounds.width / 2 < window.innerWidth / 2 ? -1 : 1;
+      const yDirection = bounds.top + bounds.height / 2 < window.innerHeight / 2 ? -1 : 1;
+      return { x: xDirection * 24, y: yDirection * 18 };
+    });
+
+    const backdrop = backdropRef.current;
+    const statement = statementRef.current;
+    const cardBounds = card.getBoundingClientRect();
+    const statementBounds = statement?.getBoundingClientRect();
+    const statementDrift = statementBounds
+      ? {
+          x: statementBounds.left + statementBounds.width / 2 < cardBounds.left + cardBounds.width / 2 ? -14 : 14,
+          y: statementBounds.top + statementBounds.height / 2 < cardBounds.top + cardBounds.height / 2 ? -18 : 18,
+        }
+      : { x: 0, y: 22 };
+    const controls = [captionRef.current, closeRef.current].filter(
+      (item): item is HTMLButtonElement | HTMLDivElement => item !== null
+    );
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fadeDuration = reduceMotion ? 0.01 : 0.8;
+    if (backdrop) openAnimationsRef.current.push(gsap.to(backdrop, { autoAlpha: 1, duration: fadeDuration, ease: "power2.inOut" }));
+    if (statement) openAnimationsRef.current.push(gsap.to(statement, { autoAlpha: 0, scale: 0.9, ...statementDrift, duration: fadeDuration, ease: "power2.inOut", overwrite: "auto" }));
+    otherCards.forEach((item, cardIndex) => {
+      openAnimationsRef.current.push(
+        gsap.to(item, { autoAlpha: 0, scale: 0.9, ...drift[cardIndex], duration: fadeDuration, ease: "power2.inOut", overwrite: "auto" })
+      );
+    });
+    const flip = Flip.from(startState, {
+      duration: reduceMotion ? 0.01 : 1.1,
+      ease: "power3.inOut",
+      absolute: true,
+      scale: true,
+      onComplete: () => {
+        gsap.to(controls, { autoAlpha: 1, duration: reduceMotion ? 0.01 : 0.4, ease: "power2.out" });
+        closeRef.current?.focus();
+      },
+    });
+    openAnimationsRef.current.push(flip);
+  }, [selectedIndex, portalRoot]);
+
   useEffect(() => {
     if (selectedIndex === null) return;
-    document.body.classList.add("gallery-lightbox-open");
-    closeRef.current?.focus();
     const keyHandler = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedIndex(null);
-      if (event.key === "ArrowRight") setSelectedIndex((current) => current === null ? null : (current + 1) % GALLERY_IMAGES.length);
-      if (event.key === "ArrowLeft") setSelectedIndex((current) => current === null ? null : (current - 1 + GALLERY_IMAGES.length) % GALLERY_IMAGES.length);
+      if (event.key === "Escape") closeShowcase();
       if (event.key === "Tab") {
-        const buttons = document.querySelectorAll<HTMLElement>(".gallery-lightbox button:not([disabled])");
-        const first = buttons[0];
-        const last = buttons[buttons.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first?.focus();
-        }
+        event.preventDefault();
+        closeRef.current?.focus();
       }
     };
     window.addEventListener("keydown", keyHandler);
-    return () => {
-      document.body.classList.remove("gallery-lightbox-open");
-      window.removeEventListener("keydown", keyHandler);
-      triggerRef.current?.focus();
-    };
-  }, [selectedIndex]);
+    return () => window.removeEventListener("keydown", keyHandler);
+  }, [selectedIndex, closeShowcase]);
 
   const selected = selectedIndex === null ? null : GALLERY_IMAGES[selectedIndex];
 
@@ -137,21 +283,29 @@ export function Gallery() {
             key={`${item.title}-${index}`}
             type="button"
             data-gallery-parallax={item.parallax}
-            className={`gallery-card group absolute z-10 overflow-visible rounded-2xl text-left shadow-[0_24px_70px_rgba(36,31,23,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-4 ${item.position}`}
-            onClick={(event) => {
-              triggerRef.current = event.currentTarget;
-              setSelectedIndex(index);
+            data-gallery-index={index}
+            data-gallery-card
+            className={`gallery-card group absolute z-10 cursor-pointer overflow-visible rounded-2xl text-left shadow-[0_24px_70px_rgba(36,31,23,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-4 ${item.position}`}
+            onClick={(event) => openImage(index, event.currentTarget)}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "mouse") return;
+              const image = event.currentTarget.querySelector("img");
+              if (image) gsap.to(image, { scale: 1.03, duration: 0.6, ease: "power2.out", overwrite: "auto" });
+            }}
+            onPointerLeave={(event) => {
+              const image = event.currentTarget.querySelector("img");
+              if (image) gsap.to(image, { scale: 1, duration: 0.6, ease: "power2.out", overwrite: "auto" });
             }}
             aria-label={`Open image: ${item.title}`}
           >
             <span className="gallery-card-inner relative block h-full w-full overflow-hidden rounded-2xl bg-[#E5E0D8]">
-              <Image src={item.src} alt={item.alt ?? item.title} fill sizes="(max-width: 640px) 34vw, 22vw" className="gallery-card-image object-cover transition-transform duration-700 ease-out group-hover:scale-105 group-focus-visible:scale-105" style={{ objectPosition: item.crop ?? "center" }} />
+              <Image src={item.src} alt={item.alt ?? item.title} fill sizes="(max-width: 640px) 34vw, 22vw" className="gallery-card-image object-cover" style={{ objectPosition: item.crop ?? "center" }} />
             </span>
           </button>
         ))}
 
-        <div className="pointer-events-none absolute inset-x-4 top-[40%] z-20 -translate-y-1/2 text-center sm:inset-x-12 sm:top-1/2">
-          <h2 className="mt-3 font-display text-[clamp(2.8rem,9.3vw,9rem)] leading-[0.78] tracking-[-0.045em] text-[#111111] sm:mt-5">
+        <div className="gallery-statement-wrap pointer-events-none absolute inset-x-4 top-[40%] z-20 -translate-y-1/2 text-center sm:inset-x-12 sm:top-1/2">
+          <h2 ref={statementRef} className="gallery-statement mt-3 font-display text-[clamp(2.8rem,9.3vw,9rem)] leading-[0.78] tracking-[-0.045em] text-[#111111] sm:mt-5">
             Built for everyday work.
             <span className="mt-2 block italic sm:mt-4">Wired for what&apos;s next.</span>
           </h2>
@@ -162,28 +316,20 @@ export function Gallery() {
         </p>
       </div>
 
-      {selected && (
-        <div role="dialog" aria-modal="true" aria-labelledby="gallery-lightbox-title" data-lenis-prevent className="gallery-lightbox fixed inset-0 z-[100] flex items-center justify-center bg-[#111111]/95 p-4 backdrop-blur-md sm:p-8" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedIndex(null); }}>
-          <div className="relative w-full max-w-6xl">
-            <div className="mb-4 flex items-start justify-between gap-6 text-[#F7F5F0]">
-              <div>
-                <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/50 sm:text-[10px]">{String(selectedIndex! + 1).padStart(2, "0")} / {String(GALLERY_IMAGES.length).padStart(2, "0")}</p>
-                <h3 id="gallery-lightbox-title" className="mt-1 font-display text-3xl sm:text-4xl">{selected.title}</h3>
-                <p className="mt-1 text-xs text-white/70 sm:text-sm">AI concept image</p>
-              </div>
-              <button ref={closeRef} type="button" onClick={() => setSelectedIndex(null)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-white transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Close gallery">
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="relative flex h-[min(68vh,44rem)] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#201E1B]">
-              <Image src={selected.src} alt={selected.alt ?? selected.title} fill sizes="90vw" className="object-contain" />
-            </div>
-            <div className="mt-4 flex items-center justify-end gap-2 text-white/65">
-              <button type="button" onClick={() => setSelectedIndex((selectedIndex! - 1 + GALLERY_IMAGES.length) % GALLERY_IMAGES.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Previous image"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></button>
-              <button type="button" onClick={() => setSelectedIndex((selectedIndex! + 1) % GALLERY_IMAGES.length)} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Next image"><ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+      {selected && portalRoot && createPortal(
+        <div role="dialog" aria-modal="true" aria-labelledby="gallery-title" data-theme={theme} data-lenis-prevent className="gallery-showcase fixed inset-0 z-[100] flex items-center justify-center">
+          <button ref={backdropRef} type="button" tabIndex={-1} aria-label="Close image showcase" className="gallery-showcase-backdrop absolute inset-0 opacity-0" onClick={closeShowcase} />
+          <div ref={frameRef} className="gallery-showcase-frame relative z-50 h-[75vh] w-[90vw] max-w-5xl rounded-2xl">
+            <button ref={closeRef} type="button" onClick={closeShowcase} className="gallery-showcase-close absolute right-4 top-4 z-[60] rounded-full border border-white/20 bg-black/45 px-4 py-2 text-sm font-medium text-white opacity-0 backdrop-blur-md transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Close image showcase">
+              Close ×
+            </button>
+            <div ref={captionRef} className="gallery-showcase-caption pointer-events-none absolute bottom-5 left-5 z-[60] text-white opacity-0">
+              <h3 id="gallery-title" className="font-display text-2xl sm:text-3xl">{selected.title}</h3>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/75">AI concept image</p>
             </div>
           </div>
-        </div>
+        </div>,
+        portalRoot
       )}
     </section>
   );

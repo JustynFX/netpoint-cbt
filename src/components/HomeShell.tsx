@@ -28,7 +28,7 @@ export function HomeShell() {
       setTheme(savedTheme);
       return;
     }
-    setTheme("light");
+    setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   }, []);
 
   useEffect(() => {
@@ -36,6 +36,16 @@ export function HomeShell() {
     if (modalOpen) lenisRef.current?.stop();
     else lenisRef.current?.start();
     return () => document.body.classList.remove("enquiry-modal-open");
+  }, [modalOpen]);
+
+  useEffect(() => {
+    const handleLenisControl = (event: Event) => {
+      const action = (event as CustomEvent<"start" | "stop">).detail;
+      if (action === "stop") lenisRef.current?.stop();
+      else if (!modalOpen) lenisRef.current?.start();
+    };
+    window.addEventListener("netpoint:lenis-control", handleLenisControl);
+    return () => window.removeEventListener("netpoint:lenis-control", handleLenisControl);
   }, [modalOpen]);
 
   useEffect(() => {
@@ -136,7 +146,7 @@ export function HomeShell() {
   return (
     <div
       data-theme={theme}
-      className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-[#F7F5F0] text-[#111111]"
+      className="app-theme-root flex min-h-screen min-w-0 flex-col overflow-x-clip"
     >
       <Navbar
         onOpenEnquiry={() => openEnquiry()}
@@ -147,7 +157,7 @@ export function HomeShell() {
         <Hero />
         <Services onSelectService={(service) => openEnquiry(service)} />
         <JambChecklist onOpenEnquiry={(service) => openEnquiry(service)} />
-        <Gallery />
+        <Gallery theme={theme} />
         <HoursLocation onOpenEnquiry={() => openEnquiry()} />
       </main>
       <Footer onOpenEnquiry={() => openEnquiry()} />

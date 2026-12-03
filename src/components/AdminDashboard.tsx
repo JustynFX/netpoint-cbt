@@ -63,6 +63,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("netpoint-theme-v2");
     if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    else setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   }, []);
 
   const toggleTheme = () => {
@@ -107,6 +108,19 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
     if (authenticated) {
       void loadEnquiries();
     }
+  }, [authenticated, loadEnquiries]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const refreshWhileVisible = () => {
+      if (document.visibilityState === "visible") void loadEnquiries();
+    };
+    const timer = window.setInterval(refreshWhileVisible, 30_000);
+    document.addEventListener("visibilitychange", refreshWhileVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhileVisible);
+    };
   }, [authenticated, loadEnquiries]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
