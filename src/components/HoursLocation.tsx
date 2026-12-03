@@ -8,7 +8,7 @@ interface HoursLocationProps {
 
 export function HoursLocation({ onOpenEnquiry }: HoursLocationProps) {
   return (
-    <section id="location" className="bg-slate-50 py-16 sm:py-20">
+    <section id="location" className="bg-slate-50 py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">
@@ -42,7 +42,7 @@ export function HoursLocation({ onOpenEnquiry }: HoursLocationProps) {
               <dl className="mt-6 divide-y divide-slate-100 text-sm">
                 <div className="flex items-center justify-between py-3.5">
                   <dt className="font-semibold text-slate-700">Monday &ndash; Saturday</dt>
-                  <dd className="font-bold text-slate-900">7:30 AM &ndash; 8:00 PM</dd>
+                  <dd className="font-mono text-sm font-bold text-slate-900">7:30 AM &ndash; 8:00 PM</dd>
                 </div>
                 <div className="flex items-center justify-between py-3.5">
                   <dt className="font-semibold text-slate-700">
@@ -54,7 +54,7 @@ export function HoursLocation({ onOpenEnquiry }: HoursLocationProps) {
                 </div>
                 <div className="flex items-center justify-between py-3.5">
                   <dt className="font-semibold text-slate-700">Sunday</dt>
-                  <dd className="font-medium text-slate-500">
+                  <dd className="font-mono text-xs font-medium text-slate-500">
                     Closed (Online enquiries open 24/7)
                   </dd>
                 </div>

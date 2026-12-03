@@ -12,7 +12,7 @@ import { SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/constants";
 
 export function HomeShell() {
   const [modalOpen, setModalOpen] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [selectedService, setSelectedService] = useState<ServiceCategory>(
     SERVICE_CATEGORIES[0]
   );
@@ -23,7 +23,7 @@ export function HomeShell() {
       setTheme(savedTheme);
       return;
     }
-    setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    setTheme("dark");
   }, []);
 
   useEffect(() => {

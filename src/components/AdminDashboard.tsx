@@ -170,7 +170,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
 
   if (!authenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-12">
+      <div data-theme="dark" className="flex min-h-screen items-center justify-center bg-slate-900 px-4 py-12">
         <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-white p-6 shadow-2xl sm:p-8">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-emerald-400">
@@ -241,7 +241,7 @@ export function AdminDashboard({ initialAuthenticated }: AdminDashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
+    <div data-theme="dark" className="min-h-screen bg-slate-50 pb-16">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-900 text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">

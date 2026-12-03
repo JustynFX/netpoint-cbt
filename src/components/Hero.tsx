@@ -20,7 +20,7 @@ export function Hero({ onOpenEnquiry }: HeroProps) {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto grid w-full min-w-0 grid-cols-1 max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+      <div className="relative mx-auto grid w-full min-w-0 grid-cols-1 max-w-7xl items-center gap-10 px-4 py-24 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {/* Left Copy */}
         <div className="min-w-0 lg:col-span-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-300">
@@ -65,7 +65,7 @@ export function Hero({ onOpenEnquiry }: HeroProps) {
             </div>
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-              <span>Mon&ndash;Sat: 7:30 AM &ndash; 8:00 PM</span>
+              <span className="font-mono text-xs">Mon&ndash;Sat: 7:30 AM &ndash; 8:00 PM</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />

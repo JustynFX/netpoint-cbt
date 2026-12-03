@@ -80,7 +80,7 @@ export function JambChecklist({ onOpenEnquiry }: JambChecklistProps) {
   const progress = Math.round((checkedIds.length / checklistItems.length) * 100);
 
   return (
-    <section id="checklist" className="bg-white py-16 sm:py-20">
+    <section id="checklist" className="bg-white py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">

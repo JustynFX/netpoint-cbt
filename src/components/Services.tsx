@@ -68,7 +68,7 @@ const services: ServiceItem[] = [
 
 export function Services({ onSelectService }: ServicesProps) {
   return (
-    <section id="services" className="bg-slate-50 py-16 sm:py-20">
+    <section id="services" className="bg-slate-50 py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">
@@ -127,7 +127,7 @@ export function Services({ onSelectService }: ServicesProps) {
                   <button
                     type="button"
                     onClick={() => onSelectService(service.title)}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
                   >
                     {service.ctaLabel}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
